@@ -18,6 +18,7 @@ void main() {
 
     test('falls back to zero for null and invalid values', () {
       expect(SubscriptionInfo.formHString(null), const SubscriptionInfo());
+      expect(SubscriptionInfo.formHString(''), const SubscriptionInfo());
 
       final info = SubscriptionInfo.formHString(
         'upload=bad; download=20; total=; expire=abc',
@@ -27,6 +28,17 @@ void main() {
       expect(info.download, 20);
       expect(info.total, 0);
       expect(info.expire, 0);
+    });
+
+    test('ignores empty and malformed header segments', () {
+      final info = SubscriptionInfo.formHString(
+        'UPLOAD=10; download=20; total=100; expire=200; malformed;',
+      );
+
+      expect(info.upload, 10);
+      expect(info.download, 20);
+      expect(info.total, 100);
+      expect(info.expire, 200);
     });
   });
 

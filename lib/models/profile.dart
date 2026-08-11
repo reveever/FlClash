@@ -24,12 +24,17 @@ abstract class SubscriptionInfo with _$SubscriptionInfo {
       _$SubscriptionInfoFromJson(json);
 
   factory SubscriptionInfo.formHString(String? info) {
-    if (info == null) return const SubscriptionInfo();
-    final list = info.split(';');
-    final Map<String, int?> map = {};
-    for (final i in list) {
-      final keyValue = i.trim().split('=');
-      map[keyValue[0]] = int.tryParse(keyValue[1]);
+    if (info == null || info.trim().isEmpty) {
+      return const SubscriptionInfo();
+    }
+    final map = <String, int>{};
+    for (final item in info.split(';')) {
+      final separatorIndex = item.indexOf('=');
+      if (separatorIndex <= 0) continue;
+      final key = item.substring(0, separatorIndex).trim().toLowerCase();
+      final value = int.tryParse(item.substring(separatorIndex + 1).trim());
+      if (key.isEmpty || value == null) continue;
+      map[key] = value;
     }
     return SubscriptionInfo(
       upload: map['upload'] ?? 0,
