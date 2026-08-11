@@ -1,4 +1,4 @@
-name: Fork Windows Build
+name: Fork Desktop Build
 
 on:
   workflow_dispatch:
@@ -12,30 +12,42 @@ permissions:
   contents: read
 
 concurrency:
-  group: fork-windows-${{ github.ref }}
+  group: fork-desktop-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   FLUTTER_VERSION: '3.44.4'
 
 jobs:
-  build-windows:
-    name: Build Windows amd64
-    runs-on: windows-2022
+  build:
+    name: Build ${{ matrix.platform }} ${{ matrix.arch }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            arch: amd64
+            os: windows-2022
+          - platform: macos
+            arch: arm64
+            os: macos-latest
 
     steps:
       - name: Validate fork release tag
         if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
+        shell: bash
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          if ($env:RELEASE_TAG -notmatch '^v\d+\.\d+\.\d+-r\d+$') {
-            throw "Invalid fork release tag: $env:RELEASE_TAG"
-          }
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-r[1-9][0-9]*$ ]]; then
+            echo "Invalid fork release tag: $RELEASE_TAG"
+            exit 1
+          fi
 
       - name: Enable git long paths
+        if: matrix.platform == 'windows'
         run: git config --global core.longpaths true
 
       - name: Checkout
@@ -57,19 +69,32 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
 
+      - name: Setup Xcode
+        if: matrix.platform == 'macos'
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.3.app || sudo xcode-select -s /Applications/Xcode_26.2.app
+          xcodebuild -version
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Run model tests
         run: flutter test test/models/ --reporter expanded
 
-      - name: Build Windows packages
-        run: dart setup.dart windows --env stable -v
+      - name: Build packages
+        run: dart setup.dart ${{ matrix.platform }} --env stable -v
 
-      - name: Upload Windows packages
+      - name: Add fork revision to package names
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: dart .github/scripts/rename_release_artifacts.dart dist "$RELEASE_TAG"
+
+      - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
-          name: FlClash-windows-amd64-${{ github.run_number }}
+          name: FlClash-${{ matrix.platform }}-${{ matrix.arch }}-${{ github.run_number }}
           path: dist/
           if-no-files-found: error
           retention-days: 30
@@ -77,17 +102,18 @@ jobs:
   release:
     name: Publish fork release
     if: startsWith(github.ref, 'refs/tags/')
-    needs: build-windows
+    needs: build
     permissions:
       contents: write
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download Windows packages
+      - name: Download desktop packages
         uses: actions/download-artifact@v4
         with:
-          name: FlClash-windows-amd64-${{ github.run_number }}
+          pattern: FlClash-*-${{ github.run_number }}
           path: dist/
+          merge-multiple: true
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2

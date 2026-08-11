@@ -62,15 +62,17 @@ v0.8.95-r1
 Increment the revision for additional fork releases on the same upstream base and reset it to `r1` after adopting a newer
 stable upstream version. Do not reuse or move a published tag.
 
-Pull requests run validation. A merge or push to `main` builds stable Windows packages and stores them as a GitHub Actions
-artifact. The `Fork Windows Build` workflow can also be run manually from the Actions page for any selected branch.
-Pushing a `v*-r*` tag builds the same packages and attaches them to a GitHub Release for long-term download.
+Pull requests run validation. A merge or push to `main` builds stable Windows amd64 and macOS arm64 packages and stores
+them as GitHub Actions artifacts. The `Fork Desktop Build` workflow can also be run manually from the Actions page for any
+selected branch. Pushing a `v*-r*` tag adds the fork revision to every package filename and attaches the packages to a
+GitHub Release for long-term download. For example, `v0.8.94-r1` produces names such as
+`FlClash-0.8.94-r1-macos-arm64.dmg` and `FlClash-0.8.94-r1-windows-amd64.exe`.
 
 ## Routine Flow
 
 1. Run `Sync Upstream Stable` when a new official stable version is available and merge its pull request.
 2. Create one short-lived branch from the updated `main` for each change.
 3. Open a pull request and wait for validation.
-4. Merge the pull request and let the Windows build finish.
+4. Merge the pull request and let the desktop builds finish.
 5. Download the Actions artifact for testing.
 6. When the result is ready to retain, create the next `v<upstream-version>-r<number>` tag and use the Release assets.
