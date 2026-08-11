@@ -10,6 +10,7 @@ Read these files before making changes:
 - [.agents/project.md](.agents/project.md): project overview, versions, and build dependencies.
 - [.agents/commands.md](.agents/commands.md): build, development, code generation, and test commands.
 - [.agents/rules.md](.agents/rules.md): lint, testing, generated-code, and workflow rules.
+- [.agents/fork-workflow.md](.agents/fork-workflow.md): fork branches, upstream synchronization, versioning, and releases.
 
 Read these only when the task touches their area:
 
@@ -33,3 +34,11 @@ Read these only when the task touches their area:
 
 Use repo skills from `.agents/skills/` when a task matches their descriptions. Current skills cover localization,
 provider tests, UI work, and core/platform changes.
+
+## Fork Workflow
+
+- Keep `main` as the only long-lived fork integration branch and base it on the latest non-prerelease upstream tag.
+- Make product and infrastructure changes on short-lived `fix/*`, `feat/*`, `chore/*`, or `sync/*` branches.
+- Keep fork-wide files such as Actions and agent guidance in `main` after review; delete their working branches after merge.
+- Name fork releases `v<upstream-version>-r<number>`, for example `v0.8.94-r1`.
+- Follow [.agents/fork-workflow.md](.agents/fork-workflow.md) when synchronizing upstream or preparing a fork release.
