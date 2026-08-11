@@ -1,0 +1,218 @@
+name: Sync Upstream Stable
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Stable upstream tag; leave empty to use the latest vX.Y.Z tag
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-sync-upstream-stable
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.44.4'
+
+jobs:
+  validate:
+    name: Merge and validate stable tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      base_sha: ${{ steps.release.outputs.base_sha }}
+      branch_name: ${{ steps.release.outputs.branch_name }}
+      needs_sync: ${{ steps.release.outputs.needs_sync }}
+      stable_tag: ${{ steps.release.outputs.stable_tag }}
+
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+          submodules: recursive
+
+      - name: Add upstream remote
+        run: git remote add upstream https://github.com/chen08209/FlClash.git
+
+      - name: Resolve stable tag
+        id: release
+        shell: bash
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+
+          stable_tag="$REQUESTED_TAG"
+          if [[ -n "$stable_tag" ]]; then
+            if [[ ! "$stable_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Only stable vX.Y.Z tags are accepted."
+              exit 1
+            fi
+            if ! git ls-remote --exit-code --tags --refs upstream "refs/tags/$stable_tag" >/dev/null; then
+              echo "Upstream tag $stable_tag does not exist."
+              exit 1
+            fi
+          else
+            while IFS= read -r candidate; do
+              if [[ "$candidate" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                stable_tag="$candidate"
+              fi
+            done < <(
+              git ls-remote --tags --refs upstream 'v*' |
+                awk '{sub("refs/tags/", "", $2); print $2}' |
+                sort -V
+            )
+          fi
+
+          if [[ -z "$stable_tag" ]]; then
+            echo "No stable upstream tag was found."
+            exit 1
+          fi
+
+          git fetch upstream "refs/tags/$stable_tag:refs/tags/$stable_tag"
+          branch_name="sync/upstream-$stable_tag"
+
+          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "stable_tag=$stable_tag" >> "$GITHUB_OUTPUT"
+          echo "branch_name=$branch_name" >> "$GITHUB_OUTPUT"
+
+          if git merge-base --is-ancestor "$stable_tag" HEAD; then
+            echo "needs_sync=false" >> "$GITHUB_OUTPUT"
+            echo "## Upstream sync" >> "$GITHUB_STEP_SUMMARY"
+            echo "\`$stable_tag\` is already included in \`main\`." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "needs_sync=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream tag
+        if: steps.release.outputs.needs_sync == 'true'
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ steps.release.outputs.branch_name }}
+          STABLE_TAG: ${{ steps.release.outputs.stable_tag }}
+        run: |
+          set -euo pipefail
+
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c "$BRANCH_NAME"
+          git merge --no-ff --no-edit "$STABLE_TAG"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
+      - name: Setup Flutter
+        if: steps.release.outputs.needs_sync == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        if: steps.release.outputs.needs_sync == 'true'
+        run: flutter pub get
+
+      - name: Analyze
+        if: steps.release.outputs.needs_sync == 'true'
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        if: steps.release.outputs.needs_sync == 'true'
+        run: flutter test --reporter expanded
+
+  publish:
+    name: Open upstream sync pull request
+    if: needs.validate.outputs.needs_sync == 'true'
+    needs: validate
+    permissions:
+      contents: write
+      pull-requests: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout validated fork revision
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ needs.validate.outputs.base_sha }}
+
+      - name: Add upstream remote
+        run: git remote add upstream https://github.com/chen08209/FlClash.git
+
+      - name: Fetch stable tag
+        env:
+          STABLE_TAG: ${{ needs.validate.outputs.stable_tag }}
+        run: git fetch upstream "refs/tags/$STABLE_TAG:refs/tags/$STABLE_TAG"
+
+      - name: Check existing sync branch
+        id: existing
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ needs.validate.outputs.branch_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if git ls-remote --exit-code --heads origin "refs/heads/$BRANCH_NAME" >/dev/null; then
+            echo "branch_exists=true" >> "$GITHUB_OUTPUT"
+            pull_request_url="$(
+              gh pr list --base main --head "$BRANCH_NAME" --state open --json url --jq '.[0].url // empty'
+            )"
+            echo "## Upstream sync" >> "$GITHUB_STEP_SUMMARY"
+            if [[ -n "$pull_request_url" ]]; then
+              echo "An existing sync pull request is ready: $pull_request_url" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Branch \`$BRANCH_NAME\` already exists. Delete it before retrying." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+          else
+            echo "branch_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Merge upstream tag
+        if: steps.existing.outputs.branch_exists == 'false'
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ needs.validate.outputs.branch_name }}
+          STABLE_TAG: ${{ needs.validate.outputs.stable_tag }}
+        run: |
+          set -euo pipefail
+
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git switch -c "$BRANCH_NAME"
+          git merge --no-ff --no-edit "$STABLE_TAG"
+
+      - name: Push sync branch
+        if: steps.existing.outputs.branch_exists == 'false'
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ needs.validate.outputs.branch_name }}
+        run: git push --set-upstream origin "$BRANCH_NAME"
+
+      - name: Open pull request
+        if: steps.existing.outputs.branch_exists == 'false'
+        shell: bash
+        env:
+          BRANCH_NAME: ${{ needs.validate.outputs.branch_name }}
+          STABLE_TAG: ${{ needs.validate.outputs.stable_tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          pull_request_url="$(
+            gh pr create \
+              --base main \
+              --head "$BRANCH_NAME" \
+              --title "chore: sync upstream $STABLE_TAG" \
+              --body "Merge the official stable upstream tag \`$STABLE_TAG\` into the fork."
+          )"
+          echo "## Upstream sync" >> "$GITHUB_STEP_SUMMARY"
+          echo "Created pull request: $pull_request_url" >> "$GITHUB_STEP_SUMMARY"
