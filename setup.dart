@@ -56,7 +56,15 @@ Future<void> main(List<String> args) async {
   final arch = _detectArch();
   final targets = _getTargets(platform, arch, results['targets']);
   final androidArch = results['arch'] as String?;
+  final forkRevision = results['fork-revision'] as String;
   final verbose = results['verbose'] as bool;
+
+  if (!isValidForkRevision(forkRevision)) {
+    stderr.writeln(
+      'Invalid fork revision: "$forkRevision". Expected r<number>.',
+    );
+    exit(64);
+  }
 
   final exitCode = await _package(
     platform,
@@ -65,6 +73,7 @@ Future<void> main(List<String> args) async {
     rootDir,
     arch,
     androidArch: androidArch,
+    forkRevision: forkRevision,
     verbose: verbose,
   );
   exit(exitCode);
@@ -89,12 +98,22 @@ ArgParser createSetupArgParser() {
       allowed: ['arm', 'arm64', 'amd64'],
       help: 'Target architecture (Android only)',
     )
+    ..addOption(
+      'fork-revision',
+      defaultsTo: '',
+      valueHelp: 'r1',
+      help: 'Fork release revision embedded in the application',
+    )
     ..addFlag(
       'verbose',
       abbr: 'v',
       negatable: false,
       help: 'Enable verbose Flutter build output',
     );
+}
+
+bool isValidForkRevision(String revision) {
+  return revision.isEmpty || RegExp(r'^r[1-9][0-9]*$').hasMatch(revision);
 }
 
 List<String> createFlutterBuildArgs({
@@ -134,6 +153,7 @@ Future<int> _package(
   String rootDir,
   String arch, {
   String? androidArch,
+  required String forkRevision,
   required bool verbose,
 }) async {
   final coreSha256 = platform == 'windows' ? await _buildGoCore(rootDir) : null;
@@ -141,7 +161,11 @@ Future<int> _package(
   final file = File(p.join(rootDir, 'env.json'));
 
   await file.writeAsString(
-    jsonEncode({'APP_ENV': env, 'CORE_SHA256': ?coreSha256}),
+    jsonEncode({
+      'APP_ENV': env,
+      'CORE_SHA256': ?coreSha256,
+      'FORK_REVISION': forkRevision,
+    }),
   );
 
   final flutterBuildArgs = createFlutterBuildArgs(

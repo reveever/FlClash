@@ -11,6 +11,27 @@ void main() {
       expect(results.rest, ['android']);
     });
 
+    test('parses a fork release revision', () {
+      final results = setup.createSetupArgParser().parse([
+        'windows',
+        '--fork-revision',
+        'r3',
+      ]);
+
+      expect(results['fork-revision'], 'r3');
+      expect(
+        setup.isValidForkRevision(results['fork-revision'] as String),
+        isTrue,
+      );
+    });
+
+    test('rejects malformed fork release revisions', () {
+      expect(setup.isValidForkRevision(''), isTrue);
+      expect(setup.isValidForkRevision('r1'), isTrue);
+      expect(setup.isValidForkRevision('r0'), isFalse);
+      expect(setup.isValidForkRevision('v0.8.94-r3'), isFalse);
+    });
+
     test('omits verbose from flutter build args by default', () {
       final args = setup.createFlutterBuildArgs(
         platform: 'android',

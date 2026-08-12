@@ -138,7 +138,7 @@ class AboutView extends StatelessWidget {
                             style: Theme.of(context).textTheme.headlineSmall,
                           ),
                           Text(
-                            globalState.packageInfo.version,
+                            globalState.packageInfo.displayVersion,
                             style: Theme.of(context).textTheme.labelLarge,
                           ),
                         ],
