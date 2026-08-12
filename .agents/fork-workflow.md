@@ -66,7 +66,8 @@ Pull requests run validation. A merge or push to `main` builds stable Windows am
 them as GitHub Actions artifacts. The `Fork Desktop Build` workflow can also be run manually from the Actions page for any
 selected branch. Pushing a `v*-r*` tag adds the fork revision to every package filename and attaches the packages to a
 GitHub Release for long-term download. For example, `v0.8.94-r1` produces names such as
-`FlClash-0.8.94-r1-macos-arm64.dmg` and `FlClash-0.8.94-r1-windows-amd64.exe`.
+`FlClash-0.8.94-r1-macos-arm64.dmg` and `FlClash-0.8.94-r1-windows-amd64.exe`. Tag builds also display the same revision,
+such as `0.8.94-r1`, under **Tools > About**.
 
 ## Routine Flow
 
