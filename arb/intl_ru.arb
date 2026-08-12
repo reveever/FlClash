@@ -52,7 +52,7 @@
   "application": "Приложение",
   "applicationDesc": "Изменение настроек, связанных с приложением",
   "helperPort": "Порт Helper",
-  "helperPortDesc": "Локальный порт управления FlClash Helper в Windows",
+  "helperPortDesc": "Локальный порт управления FlClash Helper в Windows [plus]",
   "helperPortChangeTip": "Для изменения порта нужны права администратора. FlClash Helper и ядро будут перезапущены. Продолжить?",
   "helperPortConflictTip": "Порт Helper не должен совпадать с портом прокси",
   "helperPortOccupiedTip": "Порт {port} уже используется",

@@ -52,7 +52,7 @@
   "application": "Application",
   "applicationDesc": "Modify application related settings",
   "helperPort": "Helper Port",
-  "helperPortDesc": "Local control port used by FlClash Helper on Windows",
+  "helperPortDesc": "Local control port used by FlClash Helper on Windows [plus]",
   "helperPortChangeTip": "Changing this port requires administrator permission and will restart FlClash Helper and the core. Continue?",
   "helperPortConflictTip": "The Helper port cannot be the same as a proxy port",
   "helperPortOccupiedTip": "Port {port} is already in use",

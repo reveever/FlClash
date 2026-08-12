@@ -52,7 +52,7 @@
   "application": "アプリケーション",
   "applicationDesc": "アプリ関連設定を変更",
   "helperPort": "Helper ポート",
-  "helperPortDesc": "Windows で FlClash Helper が使用するローカル制御ポート",
+  "helperPortDesc": "Windows で FlClash Helper が使用するローカル制御ポート [plus]",
   "helperPortChangeTip": "このポートの変更には管理者権限が必要で、FlClash Helper とコアが再起動されます。続行しますか？",
   "helperPortConflictTip": "Helper ポートをプロキシポートと同じ値にはできません",
   "helperPortOccupiedTip": "ポート {port} はすでに使用されています",

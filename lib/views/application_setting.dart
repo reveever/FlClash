@@ -352,7 +352,6 @@ class _HelperPortItemState extends ConsumerState<HelperPortItem> {
   Widget build(BuildContext context) {
     final appLocalizations = context.appLocalizations;
     return ListItem(
-      leading: const Icon(Icons.admin_panel_settings_outlined),
       title: Text(appLocalizations.helperPort),
       subtitle: Text(appLocalizations.helperPortDesc),
       trailing: _updating
@@ -360,7 +359,10 @@ class _HelperPortItemState extends ConsumerState<HelperPortItem> {
               dimension: 20,
               child: CircularProgressIndicator(strokeWidth: 2),
             )
-          : Text('${globalState.helperPort}'),
+          : Text(
+              '${globalState.helperPort}',
+              style: context.textTheme.bodyLarge,
+            ),
       onTap: _updating ? null : _handleUpdate,
     );
   }
@@ -377,7 +379,6 @@ class ApplicationSettingView extends StatelessWidget {
         const AutoLaunchItem(),
         const SilentLaunchItem(),
       ],
-      if (system.isWindows) const HelperPortItem(),
       const AutoRunItem(),
       if (system.isAndroid) ...[const HiddenItem()],
       const AnimateTabItem(),
@@ -386,6 +387,7 @@ class ApplicationSettingView extends StatelessWidget {
       const UsageItem(),
       if (system.isAndroid) const CrashlyticsItem(),
       const AutoCheckUpdateItem(),
+      if (system.isWindows) const HelperPortItem(),
     ];
     return BaseScaffold(
       title: context.appLocalizations.application,

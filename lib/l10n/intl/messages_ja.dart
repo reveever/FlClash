@@ -353,7 +353,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Helper ポートをプロキシポートと同じ値にはできません",
     ),
     "helperPortDesc": MessageLookupByLibrary.simpleMessage(
-      "Windows で FlClash Helper が使用するローカル制御ポート",
+      "Windows で FlClash Helper が使用するローカル制御ポート [plus]",
     ),
     "helperPortOccupiedTip": m10,
     "helperPortUpdateFailed": MessageLookupByLibrary.simpleMessage(

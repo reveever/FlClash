@@ -445,7 +445,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "The Helper port cannot be the same as a proxy port",
     ),
     "helperPortDesc": MessageLookupByLibrary.simpleMessage(
-      "Local control port used by FlClash Helper on Windows",
+      "Local control port used by FlClash Helper on Windows [plus]",
     ),
     "helperPortOccupiedTip": m10,
     "helperPortUpdateFailed": MessageLookupByLibrary.simpleMessage(

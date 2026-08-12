@@ -315,7 +315,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Helper 端口不能与代理端口相同",
     ),
     "helperPortDesc": MessageLookupByLibrary.simpleMessage(
-      "Windows 上 FlClash Helper 使用的本地控制端口",
+      "Windows 上 FlClash Helper 使用的本地控制端口 [plus]",
     ),
     "helperPortOccupiedTip": m10,
     "helperPortUpdateFailed": MessageLookupByLibrary.simpleMessage(

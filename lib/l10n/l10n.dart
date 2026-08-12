@@ -434,10 +434,10 @@ class AppLocalizations {
     return Intl.message('Helper Port', name: 'helperPort', desc: '', args: []);
   }
 
-  /// `Local control port used by FlClash Helper on Windows`
+  /// `Local control port used by FlClash Helper on Windows [plus]`
   String get helperPortDesc {
     return Intl.message(
-      'Local control port used by FlClash Helper on Windows',
+      'Local control port used by FlClash Helper on Windows [plus]',
       name: 'helperPortDesc',
       desc: '',
       args: [],

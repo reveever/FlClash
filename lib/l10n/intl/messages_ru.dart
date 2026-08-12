@@ -460,7 +460,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Порт Helper не должен совпадать с портом прокси",
     ),
     "helperPortDesc": MessageLookupByLibrary.simpleMessage(
-      "Локальный порт управления FlClash Helper в Windows",
+      "Локальный порт управления FlClash Helper в Windows [plus]",
     ),
     "helperPortOccupiedTip": m10,
     "helperPortUpdateFailed": MessageLookupByLibrary.simpleMessage(
