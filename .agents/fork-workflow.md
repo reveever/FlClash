@@ -46,6 +46,9 @@ Review and merge that pull request. Resolve conflicts locally only when the auto
 bare upstream `v<version>` tags to the fork, because they can trigger upstream release automation. The merged upstream tag
 still remains recorded in Git ancestry.
 
+Before resolving sync conflicts, review [fork-changes.md](fork-changes.md). After the sync, update that inventory when an
+upstream implementation replaces a fork change or when conflict resolution materially changes the fork implementation.
+
 ## Fork Versions And Builds
 
 Fork release tags keep the upstream version and append a short revision:

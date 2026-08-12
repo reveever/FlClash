@@ -11,6 +11,8 @@ Read these files before making changes:
 - [.agents/commands.md](.agents/commands.md): build, development, code generation, and test commands.
 - [.agents/rules.md](.agents/rules.md): lint, testing, generated-code, and workflow rules.
 - [.agents/fork-workflow.md](.agents/fork-workflow.md): fork branches, upstream synchronization, versioning, and releases.
+- [.agents/fork-changes.md](.agents/fork-changes.md): fork-only changes to preserve, replace, or remove while syncing
+  upstream.
 
 Read these only when the task touches their area:
 
