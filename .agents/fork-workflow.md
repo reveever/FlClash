@@ -77,3 +77,28 @@ such as `0.8.94-r1`, under **Tools > About**.
 4. Merge the pull request and let the desktop builds finish.
 5. Download the Actions artifact for testing.
 6. When the result is ready to retain, create the next `v<upstream-version>-r<number>` tag and use the Release assets.
+
+## Publishing A Fork Release
+
+Treat a request such as “帮我发布该版本” as authorization to prepare `main`, push it, create the confirmed fork tag, and
+push that tag so `Fork Desktop Build` publishes the GitHub Release. Before changing release metadata or creating a tag:
+
+1. Fetch `origin` and its tags, verify the worktree, current branch, stable upstream base, and latest fork release tag.
+2. Derive the proposed `v<upstream-version>-r<number>` tag without reusing or moving an existing tag.
+3. Summarize the exact user-visible and release-infrastructure differences since the previous fork tag.
+4. Ask the user to explicitly confirm both the proposed version and that difference summary. Do not create or push the
+   release tag before receiving confirmation.
+
+After confirmation:
+
+1. Merge the completed topic branch into `main` using the branch strategy documented above.
+2. Keep the semantic version in `pubspec.yaml` aligned with the upstream stable base and advance only its numeric build
+   metadata using `YYYYMMDDNN`. The `r<number>` revision comes from the tag build and must not be duplicated in
+   `pubspec.yaml`.
+3. Prepend a `CHANGELOG.md` section named after the full fork tag and describe the differences confirmed by the user.
+4. Run release-proportionate analysis and tests, then commit the version metadata, changelog, and release documentation
+   with a message such as `chore: prepare v0.8.94-r3`.
+5. Push `main`, verify that the remote accepted the release commit, create a lightweight tag on that exact commit, and
+   push the tag to `origin`.
+6. Report the tag and the resulting `Fork Desktop Build` run. Do not move the tag if the build fails; fix forward with the
+   next revision.

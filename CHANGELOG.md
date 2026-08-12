@@ -1,3 +1,13 @@
+## v0.8.94-r3
+
+- Build and publish Windows amd64 and macOS arm64 packages for fork releases
+
+- Add the fork revision to release filenames and the version shown under Tools > About
+
+- Retry dashboard network detection immediately when its card is clicked
+
+- Align the fork-added Windows Helper port setting with the native application settings UI
+
 ## v0.8.94
 
 - Fix macos performance issue
