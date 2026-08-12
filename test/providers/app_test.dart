@@ -376,7 +376,63 @@ void main() {
         expect(container.read(networkDetectionProvider).isLoading, false);
       },
     );
+
+    test('retry immediately bypasses the cached result', () async {
+      request.dio.httpClientAdapter = _BatchIpAdapter();
+      final container = ProviderContainer(
+        overrides: [
+          initProvider.overrideWithBuild((_, _) => true),
+          runTimeProvider.overrideWithBuild((_, _) => 1),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final notifier = container.read(networkDetectionProvider.notifier);
+      notifier.startCheck();
+      await Future.delayed(commonDuration + const Duration(milliseconds: 50));
+
+      expect(container.read(networkDetectionProvider).ipInfo?.ip, '1.1.1.1');
+
+      final retry = notifier.retry();
+
+      expect(container.read(networkDetectionProvider).isLoading, true);
+      expect(container.read(networkDetectionProvider).ipInfo, isNull);
+
+      await retry;
+
+      expect(container.read(networkDetectionProvider).ipInfo?.ip, '2.2.2.2');
+      expect(container.read(networkDetectionProvider).isLoading, false);
+    });
   });
+}
+
+class _BatchIpAdapter implements HttpClientAdapter {
+  static const _sourceCount = 7;
+
+  int _requestCount = 0;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    _requestCount++;
+    final batch = ((_requestCount - 1) ~/ _sourceCount) + 1;
+    return Future.delayed(
+      const Duration(milliseconds: 10),
+      () => ResponseBody.fromString(
+        '{"ip":"$batch.$batch.$batch.$batch","country_code":"US"}',
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
+        },
+      ),
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }
 
 class _DelayedCancelIpAdapter implements HttpClientAdapter {
