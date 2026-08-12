@@ -5,6 +5,7 @@ import 'package:fl_clash/models/models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'constant.dart';
+import 'helper.dart';
 
 class Preferences {
   static Preferences? _instance;
@@ -37,6 +38,23 @@ class Preferences {
   Future<void> saveShareState(SharedState shareState) async {
     final preferences = await sharedPreferencesCompleter.future;
     await preferences?.setString('sharedState', json.encode(shareState));
+  }
+
+  Future<int> getHelperPort() async {
+    final sharedPreferences = await sharedPreferencesCompleter.future;
+    final helperPort = sharedPreferences?.getInt(helperPortKey);
+    if (helperPort == null || !isValidHelperPort(helperPort)) {
+      return defaultHelperPort;
+    }
+    return helperPort;
+  }
+
+  Future<bool> saveHelperPort(int helperPort) async {
+    if (!isValidHelperPort(helperPort)) {
+      return false;
+    }
+    final sharedPreferences = await sharedPreferencesCompleter.future;
+    return sharedPreferences?.setInt(helperPortKey, helperPort) ?? false;
   }
 
   Future<Map<String, Object?>?> getConfigMap() async {
@@ -87,7 +105,11 @@ class Preferences {
 
   Future<void> clearPreferences() async {
     final sharedPreferencesIns = await sharedPreferencesCompleter.future;
+    final helperPort = sharedPreferencesIns?.getInt(helperPortKey);
     await sharedPreferencesIns?.clear();
+    if (helperPort != null && isValidHelperPort(helperPort)) {
+      await sharedPreferencesIns?.setInt(helperPortKey, helperPort);
+    }
   }
 }
 

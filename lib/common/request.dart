@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -9,7 +10,6 @@ import 'package:fl_clash/enum/enum.dart';
 import 'package:fl_clash/models/models.dart';
 import 'package:fl_clash/state.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/foundation.dart';
 
 class Request {
   late final Dio dio;
@@ -144,12 +144,12 @@ class Request {
     return res;
   }
 
-  Future<bool> pingHelper() async {
-    if (kDebugMode) return true;
+  Future<bool> pingHelper({int? port}) async {
+    final targetPort = port ?? globalState.helperPort;
     try {
       final response = await dio
           .get(
-            'http://$localhost:$helperPort/ping',
+            'http://$localhost:$targetPort/ping',
             options: Options(responseType: ResponseType.plain),
           )
           .timeout(const Duration(milliseconds: 2000));
@@ -162,11 +162,12 @@ class Request {
     }
   }
 
-  Future<bool> startCoreByHelper(String arg) async {
+  Future<bool> startCoreByHelper(String arg, {int? port}) async {
+    final targetPort = port ?? globalState.helperPort;
     try {
       final response = await dio
           .post(
-            'http://$localhost:$helperPort/start',
+            'http://$localhost:$targetPort/start',
             data: json.encode({'path': appPath.corePath, 'arg': arg}),
             options: Options(responseType: ResponseType.plain),
           )
@@ -181,11 +182,12 @@ class Request {
     }
   }
 
-  Future<bool> stopCoreByHelper() async {
+  Future<bool> stopCoreByHelper({int? port}) async {
+    final targetPort = port ?? globalState.helperPort;
     try {
       final response = await dio
           .post(
-            'http://$localhost:$helperPort/stop',
+            'http://$localhost:$targetPort/stop',
             options: Options(responseType: ResponseType.plain),
           )
           .timeout(const Duration(milliseconds: 2000));

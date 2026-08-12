@@ -218,7 +218,24 @@ class Windows {
   //   }
   // }
 
-  Future<WindowsHelperServiceStatus> checkService() async {
+  Future<bool> isPortAvailable(int port) async {
+    ServerSocket? socket;
+    try {
+      socket = await ServerSocket.bind(
+        InternetAddress.loopbackIPv4,
+        port,
+        shared: false,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    } finally {
+      await socket?.close();
+    }
+  }
+
+  Future<WindowsHelperServiceStatus> checkService({int? port}) async {
+    final targetPort = port ?? globalState.helperPort;
     // final qcResult = await Process.run('sc', ['qc', appHelperService]);
     // final qcOutput = qcResult.stdout.toString();
     // if (qcResult.exitCode != 0 || !qcOutput.contains(appPath.helperPath)) {
@@ -229,22 +246,24 @@ class Windows {
       return WindowsHelperServiceStatus.none;
     }
     final output = result.stdout.toString();
-    if (output.contains('RUNNING') && await request.pingHelper()) {
+    if (output.contains('RUNNING') &&
+        await request.pingHelper(port: targetPort)) {
       return WindowsHelperServiceStatus.running;
     }
     return WindowsHelperServiceStatus.presence;
   }
 
-  Future<bool> registerService() async {
-    final status = await checkService();
+  Future<bool> registerService({int? port, bool force = false}) async {
+    final targetPort = port ?? globalState.helperPort;
+    final status = await checkService(port: targetPort);
 
-    if (status == WindowsHelperServiceStatus.running) {
+    if (status == WindowsHelperServiceStatus.running && !force) {
       return true;
     }
 
     final command = [
       '/c',
-      if (status == WindowsHelperServiceStatus.presence) ...[
+      if (status != WindowsHelperServiceStatus.none) ...[
         'taskkill',
         '/F',
         '/IM',
@@ -258,7 +277,7 @@ class Windows {
       'sc',
       'create',
       appHelperService,
-      'binPath= "${appPath.helperPath}"',
+      'binPath= "\\"${appPath.helperPath}\\" --port $targetPort"',
       'start= auto',
       '&&',
       'sc',
@@ -270,7 +289,7 @@ class Windows {
 
     await Future.delayed(const Duration(milliseconds: 300));
     final retryStatus = await retry(
-      task: checkService,
+      task: () => checkService(port: targetPort),
       maxAttempts: 5,
       retryIf: (status) => status != WindowsHelperServiceStatus.running,
       delay: const Duration(seconds: 1),

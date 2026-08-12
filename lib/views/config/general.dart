@@ -717,6 +717,10 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
   }
 
   Future<void> _handleReset() async {
+    if (system.isWindows && globalState.helperPort == defaultMixedPort) {
+      context.showNotifier(context.appLocalizations.helperPortConflictTip);
+      return;
+    }
     final res = await globalState.showMessage(
       message: TextSpan(text: context.appLocalizations.resetTip),
     );
@@ -727,7 +731,7 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
         .read(patchClashConfigProvider.notifier)
         .update(
           (state) => state.copyWith(
-            mixedPort: 7890,
+            mixedPort: defaultMixedPort,
             port: 0,
             socksPort: 0,
             redirPort: 0,
@@ -844,6 +848,9 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                         appLocalizations.mixedPort,
                       );
                     }
+                    if (system.isWindows && port == globalState.helperPort) {
+                      return appLocalizations.helperPortConflictTip;
+                    }
                     final ports = [
                       _portController.text,
                       _socksPortController.text,
@@ -887,6 +894,9 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                       }
                       if (port < 1024 || port > 49151) {
                         return appLocalizations.portTip(appLocalizations.port);
+                      }
+                      if (system.isWindows && port == globalState.helperPort) {
+                        return appLocalizations.helperPortConflictTip;
                       }
                       final ports = [
                         _mixedPortController.text,
@@ -935,6 +945,9 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                           appLocalizations.socksPort,
                         );
                       }
+                      if (system.isWindows && port == globalState.helperPort) {
+                        return appLocalizations.helperPortConflictTip;
+                      }
                       final ports = [
                         _portController.text,
                         _mixedPortController.text,
@@ -982,6 +995,9 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                           appLocalizations.redirPort,
                         );
                       }
+                      if (system.isWindows && port == globalState.helperPort) {
+                        return appLocalizations.helperPortConflictTip;
+                      }
                       final ports = [
                         _portController.text,
                         _socksPortController.text,
@@ -1028,6 +1044,9 @@ class _PortDialogState extends ConsumerState<_PortDialog> {
                         return appLocalizations.portTip(
                           appLocalizations.tproxyPort,
                         );
+                      }
+                      if (system.isWindows && port == globalState.helperPort) {
+                        return appLocalizations.helperPortConflictTip;
                       }
                       final ports = [
                         _portController.text,

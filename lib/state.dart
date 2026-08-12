@@ -33,6 +33,7 @@ class GlobalState {
   late Color accentColor;
   late ProviderContainer container;
   bool needInitStatus = true;
+  int helperPort = defaultHelperPort;
 
   // ignore: deprecated_member_use
   CorePalette? corePalette;
@@ -82,6 +83,7 @@ class GlobalState {
     );
     final appStateOverrides = buildAppStateOverrides(appState);
     packageInfo = await PackageInfo.fromPlatform();
+    helperPort = await preferences.getHelperPort();
     final configMap = await preferences.getConfigMap();
     final config = await migration.migrationIfNeeded(
       configMap,

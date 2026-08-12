@@ -154,3 +154,8 @@ cargo build --release --features windows-service
 ```
 
 It uses token-based auth with the Flutter app.
+
+The fork defaults the Helper control endpoint to `127.0.0.1:47898`. Windows
+service registration passes the locally persisted port as `--port`; changing it
+re-registers the Helper service and restarts the core. Keep Helper and proxy
+ports distinct. Other platforms do not use this endpoint.

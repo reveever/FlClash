@@ -380,6 +380,17 @@ class SetupAction extends _$SetupAction {
     }
     commonPrint.log('setup ===> ${profile?.id}');
     final patchConfig = ref.read(patchClashConfigProvider);
+    if (system.isWindows &&
+        isHelperPortConflict(globalState.helperPort, [
+          patchConfig.mixedPort,
+          patchConfig.port,
+          patchConfig.socksPort,
+          patchConfig.redirPort,
+          patchConfig.tproxyPort,
+        ])) {
+      globalState.showNotifier(currentAppLocalizations.helperPortConflictTip);
+      return;
+    }
     final res = await _requestAdmin(patchConfig.tun.enable);
     if (res.isError) return;
     final realTunEnable = ref.read(realTunEnableProvider);
@@ -531,20 +542,83 @@ class CoreAction extends _$CoreAction {
     return Result.success(enableTun);
   }
 
-  Future<void> restartCore([bool start = false]) async {
+  Future<T> restartCoreWithTask<T>(
+    Future<T> Function() task, {
+    bool start = false,
+  }) async {
     final isDisconnected =
         ref.read(coreStatusProvider) == CoreStatus.disconnected;
     ref.read(coreStatusProvider.notifier).value = CoreStatus.disconnected;
     await coreController.shutdown(!isDisconnected);
-    await connectCore();
-    await initCore();
-    if (start || ref.read(isStartProvider)) {
-      await ref
-          .read(setupActionProvider.notifier)
-          .updateStatus(true, isInit: true);
-    } else {
-      await ref.read(setupActionProvider.notifier).applyProfile(force: true);
+    try {
+      return await task();
+    } finally {
+      await connectCore();
+      await initCore();
+      if (start || ref.read(isStartProvider)) {
+        await ref
+            .read(setupActionProvider.notifier)
+            .updateStatus(true, isInit: true);
+      } else {
+        await ref.read(setupActionProvider.notifier).applyProfile(force: true);
+      }
     }
+  }
+
+  Future<void> restartCore([bool start = false]) async {
+    await restartCoreWithTask(() async {}, start: start);
+  }
+
+  Future<Result<bool>> updateHelperPort(int port) async {
+    final windowsManager = windows;
+    if (windowsManager == null) {
+      return Result.error(currentAppLocalizations.helperPortUpdateFailed);
+    }
+    final currentPort = globalState.helperPort;
+    if (port == currentPort) {
+      return Result.success(true);
+    }
+    if (!isValidHelperPort(port)) {
+      return Result.error(
+        currentAppLocalizations.portTip(currentAppLocalizations.helperPort),
+      );
+    }
+    final patchConfig = ref.read(patchClashConfigProvider);
+    if (isHelperPortConflict(port, [
+      patchConfig.mixedPort,
+      patchConfig.port,
+      patchConfig.socksPort,
+      patchConfig.redirPort,
+      patchConfig.tproxyPort,
+    ])) {
+      return Result.error(currentAppLocalizations.helperPortConflictTip);
+    }
+    if (!await windowsManager.isPortAvailable(port)) {
+      return Result.error(currentAppLocalizations.helperPortOccupiedTip(port));
+    }
+
+    return restartCoreWithTask(() async {
+      try {
+        final registered = await windowsManager.registerService(
+          port: port,
+          force: true,
+        );
+        if (!registered) {
+          await windowsManager.registerService(port: currentPort);
+          return Result.error(currentAppLocalizations.helperPortUpdateFailed);
+        }
+        final saved = await preferences.saveHelperPort(port);
+        if (!saved) {
+          await windowsManager.registerService(port: currentPort, force: true);
+          return Result.error(currentAppLocalizations.helperPortUpdateFailed);
+        }
+        globalState.helperPort = port;
+        return Result.success(true);
+      } catch (_) {
+        await windowsManager.registerService(port: currentPort);
+        return Result.error(currentAppLocalizations.helperPortUpdateFailed);
+      }
+    });
   }
 
   Future<bool> tryStartCore([bool start = false]) async {

@@ -1,4 +1,4 @@
-use crate::service::hub::run_service;
+use crate::service::hub::{listen_port, run_service};
 
 use std::ffi::OsString;
 
@@ -33,11 +33,11 @@ define_windows_service!(serveice, service_main);
 pub fn service_main(_arguments: Vec<OsString>) {
     if let Ok(rt) = Runtime::new() {
         rt.block_on(async {
-            let _ = run_windows_service().await;
+            let _ = run_windows_service(listen_port()).await;
         });
     }
 }
-async fn run_windows_service() -> anyhow::Result<()> {
+async fn run_windows_service(port: u16) -> anyhow::Result<()> {
     let status_handle = service_control_handler::register(
         SERVICE_NAME,
         move |event| -> ServiceControlHandlerResult {
@@ -59,9 +59,5 @@ async fn run_windows_service() -> anyhow::Result<()> {
         process_id: None,
     })?;
 
-    run_service().await
+    run_service(port).await
 }
-
-
-
-

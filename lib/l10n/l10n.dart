@@ -429,6 +429,71 @@ class AppLocalizations {
     );
   }
 
+  /// `Helper Port`
+  String get helperPort {
+    return Intl.message('Helper Port', name: 'helperPort', desc: '', args: []);
+  }
+
+  /// `Local control port used by FlClash Helper on Windows`
+  String get helperPortDesc {
+    return Intl.message(
+      'Local control port used by FlClash Helper on Windows',
+      name: 'helperPortDesc',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Changing this port requires administrator permission and will restart FlClash Helper and the core. Continue?`
+  String get helperPortChangeTip {
+    return Intl.message(
+      'Changing this port requires administrator permission and will restart FlClash Helper and the core. Continue?',
+      name: 'helperPortChangeTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `The Helper port cannot be the same as a proxy port`
+  String get helperPortConflictTip {
+    return Intl.message(
+      'The Helper port cannot be the same as a proxy port',
+      name: 'helperPortConflictTip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Port {port} is already in use`
+  String helperPortOccupiedTip(Object port) {
+    return Intl.message(
+      'Port $port is already in use',
+      name: 'helperPortOccupiedTip',
+      desc: '',
+      args: [port],
+    );
+  }
+
+  /// `Failed to update the Helper port. The previous port was restored.`
+  String get helperPortUpdateFailed {
+    return Intl.message(
+      'Failed to update the Helper port. The previous port was restored.',
+      name: 'helperPortUpdateFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Helper port updated`
+  String get helperPortUpdateSuccess {
+    return Intl.message(
+      'Helper port updated',
+      name: 'helperPortUpdateSuccess',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Edit`
   String get edit {
     return Intl.message('Edit', name: 'edit', desc: '', args: []);

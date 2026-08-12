@@ -1,5 +1,8 @@
 import 'package:fl_clash/common/common.dart';
+import 'package:fl_clash/models/common.dart';
+import 'package:fl_clash/providers/action.dart';
 import 'package:fl_clash/providers/config.dart';
+import 'package:fl_clash/state.dart';
 import 'package:fl_clash/widgets/widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -268,6 +271,101 @@ class AutoCheckUpdateItem extends ConsumerWidget {
   }
 }
 
+class HelperPortItem extends ConsumerStatefulWidget {
+  const HelperPortItem({super.key});
+
+  @override
+  ConsumerState<HelperPortItem> createState() => _HelperPortItemState();
+}
+
+class _HelperPortItemState extends ConsumerState<HelperPortItem> {
+  bool _updating = false;
+
+  String? _validatePort(String? value) {
+    final appLocalizations = context.appLocalizations;
+    if (value == null || value.isEmpty) {
+      return appLocalizations.emptyTip(appLocalizations.helperPort);
+    }
+    final port = int.tryParse(value);
+    if (port == null) {
+      return appLocalizations.numberTip(appLocalizations.helperPort);
+    }
+    if (!isValidHelperPort(port)) {
+      return appLocalizations.portTip(appLocalizations.helperPort);
+    }
+    final patchConfig = ref.read(patchClashConfigProvider);
+    if (isHelperPortConflict(port, [
+      patchConfig.mixedPort,
+      patchConfig.port,
+      patchConfig.socksPort,
+      patchConfig.redirPort,
+      patchConfig.tproxyPort,
+    ])) {
+      return appLocalizations.helperPortConflictTip;
+    }
+    return null;
+  }
+
+  Future<void> _handleUpdate() async {
+    if (_updating) return;
+    final appLocalizations = context.appLocalizations;
+    final value = await globalState.showCommonDialog<String>(
+      child: InputDialog(
+        title: appLocalizations.helperPort,
+        value: '${globalState.helperPort}',
+        resetValue: '$defaultHelperPort',
+        maxLength: TextInputLimits.port,
+        keyboardType: TextInputType.number,
+        inputFormatters: TextInputLimits.digitsOnly(TextInputLimits.port),
+        validator: _validatePort,
+      ),
+    );
+    if (value == null || !mounted) return;
+    final port = int.parse(value);
+    if (port == globalState.helperPort) return;
+    final confirmed = await globalState.showMessage(
+      context: context,
+      title: appLocalizations.helperPort,
+      message: TextSpan(text: appLocalizations.helperPortChangeTip),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _updating = true;
+    });
+    final result = await globalState.safeRun(
+      () => ref.read(coreActionProvider.notifier).updateHelperPort(port),
+      title: appLocalizations.helperPort,
+    );
+    if (!mounted) return;
+    setState(() {
+      _updating = false;
+    });
+    if (result == null) return;
+    context.showNotifier(
+      result.isSuccess
+          ? appLocalizations.helperPortUpdateSuccess
+          : result.message,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final appLocalizations = context.appLocalizations;
+    return ListItem(
+      leading: const Icon(Icons.admin_panel_settings_outlined),
+      title: Text(appLocalizations.helperPort),
+      subtitle: Text(appLocalizations.helperPortDesc),
+      trailing: _updating
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Text('${globalState.helperPort}'),
+      onTap: _updating ? null : _handleUpdate,
+    );
+  }
+}
+
 class ApplicationSettingView extends StatelessWidget {
   const ApplicationSettingView({super.key});
 
@@ -279,6 +377,7 @@ class ApplicationSettingView extends StatelessWidget {
         const AutoLaunchItem(),
         const SilentLaunchItem(),
       ],
+      if (system.isWindows) const HelperPortItem(),
       const AutoRunItem(),
       if (system.isAndroid) ...[const HiddenItem()],
       const AnimateTabItem(),

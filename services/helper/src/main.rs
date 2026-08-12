@@ -1,7 +1,7 @@
 #[cfg(not(all(feature = "windows-service", target_os = "windows")))]
-use tokio::runtime::Runtime;
+use crate::service::hub::{listen_port, run_service};
 #[cfg(not(all(feature = "windows-service", target_os = "windows")))]
-use crate::service::hub::run_service;
+use tokio::runtime::Runtime;
 
 mod service;
 
@@ -14,7 +14,7 @@ pub fn main() -> windows_service::Result<()> {
 fn main() {
     if let Ok(rt) = Runtime::new() {
         rt.block_on(async {
-            let _ = run_service().await;
+            let _ = run_service(listen_port()).await;
         });
     }
 }
