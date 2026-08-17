@@ -36,7 +36,8 @@ Introduced by `e317c3a`.
 
 ## Configurable Windows Helper Port
 
-Introduced by `6fe1f1e`; UI aligned by `bb20d95`.
+Introduced by `6fe1f1e`; UI aligned by `bb20d95`; adapted to the upstream protocol-6 Helper lifecycle during the
+`v0.8.95` synchronization.
 
 - Changes the Windows Helper default control port from `47890` to `47898` and exposes it under
   **Tools > Application** on Windows only.
@@ -46,9 +47,9 @@ Introduced by `6fe1f1e`; UI aligned by `bb20d95`.
   re-registers the Helper service with `--port`, restarts the core, and rolls back on failure.
 - Rejects occupied ports and conflicts with mixed, HTTP, SOCKS, Redir, or TProxy ports. macOS, Linux, and Android behavior
   remains unchanged.
-- Primary files: `lib/common/helper.dart`, `lib/common/{preferences,request,system}.dart`, `lib/providers/action.dart`,
-  `lib/views/application_setting.dart`, `lib/views/config/general.dart`, `services/helper/src/`, localization ARBs, and
-  `test/common/helper_test.dart`.
+- Primary files: `lib/common/{helper,preferences,system}.dart`, `lib/core/desktop/helper_client.dart`,
+  `lib/providers/actions/{core,setup}.dart`, `lib/views/application_setting.dart`, `lib/views/config/general.dart`,
+  `services/helper/src/`, localization ARBs, and Helper/Core action tests.
 - Conflict intent: preserve a distinct configurable Helper control port so users can use `47890` as a proxy port. Keep the
   Dart client, Windows service registration, and Rust listener port in sync if upstream changes Helper startup.
 

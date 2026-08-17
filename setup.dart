@@ -84,7 +84,7 @@ ArgParser createSetupArgParser() {
     ..addOption(
       'env',
       defaultsTo: 'pre',
-      allowed: ['pre', 'stable'],
+      allowed: ['dev', 'pre', 'stable'],
       help: 'Application environment',
     )
     ..addOption(
@@ -130,6 +130,16 @@ List<String> createFlutterBuildArgs({
   return flutterBuildArgs;
 }
 
+Map<String, String> createBuildEnvironment(
+  String env, {
+  String forkRevision = '',
+}) {
+  return {
+    'APP_ENV': env,
+    if (forkRevision.isNotEmpty) 'FORK_REVISION': forkRevision,
+  };
+}
+
 String _getTargets(String platform, String arch, String? customTargets) {
   if (customTargets != null) return customTargets;
   if (platform == 'linux' && arch == 'amd64') return 'deb,appimage,rpm';
@@ -156,16 +166,9 @@ Future<int> _package(
   required String forkRevision,
   required bool verbose,
 }) async {
-  final coreSha256 = platform == 'windows' ? await _buildGoCore(rootDir) : null;
-
   final file = File(p.join(rootDir, 'env.json'));
-
   await file.writeAsString(
-    jsonEncode({
-      'APP_ENV': env,
-      'CORE_SHA256': ?coreSha256,
-      'FORK_REVISION': forkRevision,
-    }),
+    jsonEncode(createBuildEnvironment(env, forkRevision: forkRevision)),
   );
 
   final flutterBuildArgs = createFlutterBuildArgs(
@@ -227,32 +230,6 @@ Future<int> _package(
   return exitCode;
 }
 
-Future<String?> _buildGoCore(String rootDir) async {
-  final buildToolDir = p.join(
-    rootDir,
-    'plugins',
-    'setup',
-    'buildkit',
-    'build_tool',
-  );
-  final result = await Process.run('dart', [
-    'run',
-    'build_tool',
-    'windows',
-    '--root-dir',
-    rootDir,
-  ], workingDirectory: buildToolDir);
-  if (result.exitCode != 0) {
-    stderr.write(result.stderr);
-    return null;
-  }
-  final shaFile = File(p.join(rootDir, 'core_sha256.json'));
-  if (!shaFile.existsSync()) return null;
-  final content =
-      jsonDecode(shaFile.readAsStringSync()) as Map<String, dynamic>;
-  return content['CORE_SHA256'] as String?;
-}
-
 String _detectArch() {
   if (Platform.isWindows) {
     final pa = Platform.environment['PROCESSOR_ARCHITECTURE'] ?? 'AMD64';
@@ -301,6 +278,7 @@ Future<int> _ensureLinuxDependencies(String arch) async {
     ['ninja-build', 'libgtk-3-dev'],
     ['libayatana-appindicator3-dev'],
     ['libkeybinder-3.0-dev'],
+    ['libsecret-1-dev'],
     ['locate'],
   ];
   if (arch == 'amd64') {

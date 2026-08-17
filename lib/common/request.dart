@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -142,63 +141,6 @@ class Request {
     final res = await Future.any(futures);
     token.cancel();
     return res;
-  }
-
-  Future<bool> pingHelper({int? port}) async {
-    final targetPort = port ?? globalState.helperPort;
-    try {
-      final response = await dio
-          .get(
-            'http://$localhost:$targetPort/ping',
-            options: Options(responseType: ResponseType.plain),
-          )
-          .timeout(const Duration(milliseconds: 2000));
-      if (response.statusCode != HttpStatus.ok) {
-        return false;
-      }
-      return (response.data as String) == globalState.coreSHA256;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> startCoreByHelper(String arg, {int? port}) async {
-    final targetPort = port ?? globalState.helperPort;
-    try {
-      final response = await dio
-          .post(
-            'http://$localhost:$targetPort/start',
-            data: json.encode({'path': appPath.corePath, 'arg': arg}),
-            options: Options(responseType: ResponseType.plain),
-          )
-          .timeout(const Duration(milliseconds: 2000));
-      if (response.statusCode != HttpStatus.ok) {
-        return false;
-      }
-      final data = response.data as String;
-      return data.isEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<bool> stopCoreByHelper({int? port}) async {
-    final targetPort = port ?? globalState.helperPort;
-    try {
-      final response = await dio
-          .post(
-            'http://$localhost:$targetPort/stop',
-            options: Options(responseType: ResponseType.plain),
-          )
-          .timeout(const Duration(milliseconds: 2000));
-      if (response.statusCode != HttpStatus.ok) {
-        return false;
-      }
-      final data = response.data as String;
-      return data.isEmpty;
-    } catch (_) {
-      return false;
-    }
   }
 }
 
