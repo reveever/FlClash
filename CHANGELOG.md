@@ -1,3 +1,13 @@
+## v0.8.95-r1
+
+- Merge upstream v0.8.95 with redesigned Core service lifecycle, Android service architecture, navigation, focus, and layout improvements
+
+- Adapt the configurable Windows Helper port to protocol 6 with conflict validation, elevated service reinstallation, persistence, and rollback
+
+- Preserve tolerant subscription metadata parsing and immediate dashboard network detection retries
+
+- Keep fork-revisioned Windows amd64 and macOS arm64 release packaging
+
 ## v0.8.94-r3
 
 - Build and publish Windows amd64 and macOS arm64 packages for fork releases
